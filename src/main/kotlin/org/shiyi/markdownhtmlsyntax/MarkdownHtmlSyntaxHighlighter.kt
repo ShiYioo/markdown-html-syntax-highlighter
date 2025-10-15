@@ -8,9 +8,7 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.elementType
 import org.intellij.markdown.MarkdownElementTypes
-
 import org.intellij.plugins.markdown.lang.psi.impl.MarkdownFile
-import java.util.regex.Pattern
 
 /**
  * Annotator for highlighting HTML syntax in Markdown files (outside of code blocks)
@@ -19,12 +17,12 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
 
     companion object {
         // Regex patterns for HTML elements
-        private val HTML_TAG_PATTERN = Pattern.compile(
+        private val HTML_TAG_PATTERN = Regex(
             "</?([a-zA-Z][a-zA-Z0-9]*)(\\s+[^>]*)?>|<([a-zA-Z][a-zA-Z0-9]*)(\\s+[^>]*)?/>"
         )
-        private val HTML_TAG_NAME_PATTERN = Pattern.compile("</?([a-zA-Z][a-zA-Z0-9]*)")
-        private val HTML_ATTRIBUTE_PATTERN = Pattern.compile("([a-zA-Z][a-zA-Z0-9-]*)\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)")
-        private val HTML_COMMENT_PATTERN = Pattern.compile("<!--[\\s\\S]*?-->")
+        private val HTML_TAG_NAME_PATTERN = Regex("</?([a-zA-Z][a-zA-Z0-9]*)")
+        private val HTML_ATTRIBUTE_PATTERN = Regex("([a-zA-Z][a-zA-Z0-9-]*)\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]+)")
+        private val HTML_COMMENT_PATTERN = Regex("<!--[\\s\\S]*?-->")
     }
 
     override fun annotate(element: PsiElement, holder: AnnotationHolder) {
@@ -40,6 +38,16 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
 
         val text = element.text
         if (text.isNullOrBlank()) {
+            return
+        }
+
+        // Only process if the text actually contains HTML tags or comments
+        if (!text.contains("<")) {
+            return
+        }
+
+        // Check if this text actually contains HTML patterns
+        if (!HTML_TAG_PATTERN.containsMatchIn(text) && !HTML_COMMENT_PATTERN.containsMatchIn(text)) {
             return
         }
 
@@ -68,10 +76,9 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
     }
 
     private fun highlightHtmlComments(text: String, baseOffset: Int, holder: AnnotationHolder) {
-        val matcher = HTML_COMMENT_PATTERN.matcher(text)
-        while (matcher.find()) {
-            val start = baseOffset + matcher.start()
-            val end = baseOffset + matcher.end()
+        HTML_COMMENT_PATTERN.findAll(text).forEach { matchResult ->
+            val start = baseOffset + matchResult.range.first
+            val end = baseOffset + matchResult.range.last + 1
             holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                 .range(TextRange(start, end))
                 .textAttributes(DefaultLanguageHighlighterColors.BLOCK_COMMENT)
@@ -80,11 +87,10 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
     }
 
     private fun highlightHtmlTags(text: String, baseOffset: Int, holder: AnnotationHolder) {
-        val matcher = HTML_TAG_PATTERN.matcher(text)
-        while (matcher.find()) {
-            val tagStart = baseOffset + matcher.start()
-            val tagEnd = baseOffset + matcher.end()
-            val tagText = text.substring(matcher.start(), matcher.end())
+        HTML_TAG_PATTERN.findAll(text).forEach { matchResult ->
+            val tagStart = baseOffset + matchResult.range.first
+            val tagEnd = baseOffset + matchResult.range.last + 1
+            val tagText = text.substring(matchResult.range.first, matchResult.range.last + 1)
 
             // Highlight opening/closing brackets
             highlightBrackets(tagText, tagStart, holder)
@@ -119,10 +125,9 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
     }
 
     private fun highlightTagName(tagText: String, tagStart: Int, holder: AnnotationHolder) {
-        val matcher = HTML_TAG_NAME_PATTERN.matcher(tagText)
-        if (matcher.find()) {
-            val nameStart = tagStart + matcher.start(1)
-            val nameEnd = tagStart + matcher.end(1)
+        HTML_TAG_NAME_PATTERN.find(tagText)?.let { matchResult ->
+            val nameStart = tagStart + matchResult.groups[1]!!.range.first
+            val nameEnd = tagStart + matchResult.groups[1]!!.range.last + 1
             holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                 .range(TextRange(nameStart, nameEnd))
                 .textAttributes(DefaultLanguageHighlighterColors.KEYWORD)
@@ -131,20 +136,19 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
     }
 
     private fun highlightAttributes(tagText: String, tagStart: Int, holder: AnnotationHolder) {
-        val matcher = HTML_ATTRIBUTE_PATTERN.matcher(tagText)
-        while (matcher.find()) {
+        HTML_ATTRIBUTE_PATTERN.findAll(tagText).forEach { matchResult ->
             // Highlight attribute name
-            val attrNameStart = tagStart + matcher.start(1)
-            val attrNameEnd = tagStart + matcher.end(1)
+            val attrNameStart = tagStart + matchResult.groups[1]!!.range.first
+            val attrNameEnd = tagStart + matchResult.groups[1]!!.range.last + 1
             holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                 .range(TextRange(attrNameStart, attrNameEnd))
                 .textAttributes(DefaultLanguageHighlighterColors.INSTANCE_FIELD)
                 .create()
 
             // Highlight attribute value
-            if (matcher.groupCount() >= 2 && matcher.group(2) != null) {
-                val attrValueStart = tagStart + matcher.start(2)
-                val attrValueEnd = tagStart + matcher.end(2)
+            matchResult.groups[2]?.let { valueGroup ->
+                val attrValueStart = tagStart + valueGroup.range.first
+                val attrValueEnd = tagStart + valueGroup.range.last + 1
                 holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                     .range(TextRange(attrValueStart, attrValueEnd))
                     .textAttributes(DefaultLanguageHighlighterColors.STRING)
@@ -153,4 +157,3 @@ class MarkdownHtmlSyntaxHighlighter : Annotator {
         }
     }
 }
-
