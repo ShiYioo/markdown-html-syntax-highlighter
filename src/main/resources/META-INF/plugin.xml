@@ -3,27 +3,49 @@
     <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
     <id>org.shiyi.MarkdownHTMLSyntax</id>
 
+
+
     <!-- Public plugin name should be written in Title Case.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>MarkdownHTMLSyntax</name>
+    <name>Markdown HTML Syntax Highlighter</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://www.yourcompany.com">ShiYi</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Enter short description for your plugin here.<br>
-        <em>most HTML tags may be used</em>
+        为 Markdown 文件中的 HTML 语法提供高亮支持。<br>
+        <br>
+        功能特性：<br>
+        <ul>
+            <li>高亮 HTML 标签名称</li>
+            <li>高亮 HTML 属性和属性值</li>
+            <li>高亮 HTML 注释</li>
+            <li>自动跳过代码块中的 HTML（避免误高亮）</li>
+        </ul>
+        <br>
+        Provides syntax highlighting for HTML in Markdown files.<br>
+        <br>
+        Features:<br>
+        <ul>
+            <li>Highlights HTML tag names</li>
+            <li>Highlights HTML attributes and values</li>
+            <li>Highlights HTML comments</li>
+            <li>Automatically skips HTML in code blocks</li>
+        </ul>
     ]]></description>
+
+
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>org.intellij.plugins.markdown</depends>
 
     <!-- Extension points defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <extensions defaultExtensionNs="com.intellij">
-
+        <annotator language="Markdown" implementationClass="org.shiyi.markdownhtmlsyntax.MarkdownHtmlSyntaxHighlighter"/>
     </extensions>
 </idea-plugin>
